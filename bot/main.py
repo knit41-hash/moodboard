@@ -37,6 +37,16 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# Загрузка токена из .env (если файл существует) и из переменных окружения.
+_ENV_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env")
+if os.path.exists(_ENV_FILE):
+    with open(_ENV_FILE, "r", encoding="utf-8") as _f:
+        for _line in _f:
+            _line = _line.strip()
+            if _line and not _line.startswith("#") and "=" in _line:
+                _k, _v = _line.split("=", 1)
+                os.environ.setdefault(_k.strip(), _v.strip())
+
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
 
 # ---------------------------------------------------------------------------
@@ -200,7 +210,15 @@ def main():
             '   export BOT_TOKEN="123456:ABC-DEF..." && python bot/main.py'
         )
 
-    app = Application.builder().token(BOT_TOKEN).build()
+    app = (
+        Application.builder()
+        .token(BOT_TOKEN)
+        .read_timeout(30)
+        .write_timeout(30)
+        .get_updates_read_timeout(90)
+        .connection_pool_size(8)
+        .build()
+    )
 
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CallbackQueryHandler(on_wish, pattern=r"^wish$"))
