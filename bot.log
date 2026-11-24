@@ -1,0 +1,7 @@
+nohup: ignoring input
+2026-11-24 13:40:09,251 - __main__ - INFO - 🎄 Новогодний бот запущен. Ждём гостей со всего света!
+2026-11-24 13:40:09,768 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot9246640025:AAHNRSS5XKLGtuspEhaxWSG-8-1ny0qKJXk/getMe "HTTP/1.1 200 OK"
+2026-11-24 13:40:09,955 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot9246640025:AAHNRSS5XKLGtuspEhaxWSG-8-1ny0qKJXk/deleteWebhook "HTTP/1.1 200 OK"
+2026-11-24 13:40:09,956 - telegram.ext.Application - INFO - Application started
+2026-11-24 13:40:20,444 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot9246640025:AAHNRSS5XKLGtuspEhaxWSG-8-1ny0qKJXk/getUpdates "HTTP/1.1 200 OK"
+2026-11-24 13:40:30,608 - httpx - INFO - HTTP Request: POST https://api.telegram.org/bot9246640025:AAHNRSS5XKLGtuspEhaxWSG-8-1ny0qKJXk/getUpdates "HTTP/1.1 200 OK"

@@ -165,18 +165,24 @@ async def on_lottery(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await msg.edit_text(snow_decor(f"{frame}   ...номер крутится..."))
         await asyncio.sleep(0.25 + i * 0.03)
 
-    # Финальный билетик
+    # Финальный билетик — ОСТАЁТСЯ В ЧАТЕ отдельным сообщением,
+    # чтобы человек мог спокойно записать свой номер.
     emoji = W.TICKET_EMOJIS[final_number]
     result = W.RESULT_TEMPLATE.format(
         number=final_number,
         emoji=emoji,
         congrats=W.CONGRATS_BY_NUMBER[final_number],
     )
-    await msg.edit_text(snow_decor(result))
-    await asyncio.sleep(1.2)
+    await msg.edit_text(snow_decor("🎫✨ БИЛЕТИК ВЫЛЕТЕЛ! ✨🎫"))
+    ticket_msg = await query.message.reply_text(
+        snow_decor(result),
+        disable_web_page_preview=True,
+    )
+    # Дублируем номер текстом без изысков — его удобно скопировать/сфотографировать
+    await ticket_msg.reply_text(f"🎫 Твой номер билетика: {final_number} 🎫")
 
     # Текст про «напишите номер» + кнопка (будущая переадресация на поддержку)
-    await msg.edit_text(
+    await ticket_msg.reply_text(
         snow_decor("🎉 Ура! Номер выпал!\n\n" + W.AFTER_RESULT_TEXT),
         reply_markup=keyboard_support(),
     )
