@@ -65,23 +65,13 @@ def keyboard_start() -> InlineKeyboardMarkup:
     ]])
 
 
-def keyboard_support() -> InlineKeyboardMarkup:
-    """Кнопка «Напишите свой номер билетика сюда».
 
-    TODO: после реализации поддержки заменить callback_data="support"
-    на url-кнопку с переадресацией, например:
-        InlineKeyboardButton("📩 Написать номер билетика", url="https://t.me/username_support")
-    """
+def keyboard_final() -> InlineKeyboardMarkup:
+    """Финальная клавиатура: кнопка «Напишите свой номер билетика сюда» остаётся
+    на сообщении с билетиком (переадресация на поддержку — позже)."""
     return InlineKeyboardMarkup([[
         InlineKeyboardButton("📩 Напишите свой номер билетика сюда", callback_data="support"),
     ]])
-
-
-def keyboard_again() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup([
-        [InlineKeyboardButton("🔄 Ещё разок!", callback_data="lottery")],
-        [InlineKeyboardButton("🎁 Новое поздравление", callback_data="wish")],
-    ])
 
 
 # ---------------------------------------------------------------------------
@@ -165,26 +155,14 @@ async def on_lottery(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await msg.edit_text(snow_decor(f"{frame}   ...номер крутится..."))
         await asyncio.sleep(0.25 + i * 0.03)
 
-    # Финальный билетик — ОСТАЁТСЯ В ЧАТЕ отдельным сообщением,
-    # чтобы человек мог спокойно записать свой номер.
+    # Финальный билетик — ОДНО сообщение, которое ОСТАЁТСЯ В ЧАТЕ:
+    # номер + текст про Новогоднюю Распродажу + кнопка «Напишите свой номер сюда».
     emoji = W.TICKET_EMOJIS[final_number]
-    result = W.RESULT_TEMPLATE.format(
-        number=final_number,
-        emoji=emoji,
-        congrats=W.CONGRATS_BY_NUMBER[final_number],
-    )
+    result = W.RESULT_TEMPLATE.format(number=final_number, emoji=emoji)
     await msg.edit_text(snow_decor("🎫✨ БИЛЕТИК ВЫЛЕТЕЛ! ✨🎫"))
-    ticket_msg = await query.message.reply_text(
+    await query.message.reply_text(
         snow_decor(result),
-        disable_web_page_preview=True,
-    )
-    # Дублируем номер текстом без изысков — его удобно скопировать/сфотографировать
-    await ticket_msg.reply_text(f"🎫 Твой номер билетика: {final_number} 🎫")
-
-    # Текст про «напишите номер» + кнопка (будущая переадресация на поддержку)
-    await ticket_msg.reply_text(
-        snow_decor("🎉 Ура! Номер выпал!\n\n" + W.AFTER_RESULT_TEXT),
-        reply_markup=keyboard_support(),
+        reply_markup=keyboard_final(),
     )
 
 
@@ -192,17 +170,10 @@ async def on_support(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Заглушка кнопки «Напишите свой номер билетика сюда».
 
     Сюда позже будет вставлена переадресация на поддержку (url-кнопка или deep-link).
+    Ничего не отправляем в чат, чтобы не дублировать билетик, — только подсказка.
     """
     query = update.callback_query
-    await query.answer("💬 Переадресация на поддержку появится здесь после реализации!")
-    await query.message.reply_text(
-        snow_decor(
-            "🛠 Эта кнопка зарезервирована под переадресацию на поддержку.\n"
-            "После реализации сюда придёт ваш номер билетика. 🎫\n\n"
-            "А пока — можешь крутить лотерею ещё раз! 😉"
-        ),
-        reply_markup=keyboard_again(),
-    )
+    await query.answer("💬 Здесь появится переадресация на поддержку после реализации!")
 
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
