@@ -37,6 +37,16 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# Загрузка токена из .env (если файл существует) и из переменных окружения.
+_ENV_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env")
+if os.path.exists(_ENV_FILE):
+    with open(_ENV_FILE, "r", encoding="utf-8") as _f:
+        for _line in _f:
+            _line = _line.strip()
+            if _line and not _line.startswith("#") and "=" in _line:
+                _k, _v = _line.split("=", 1)
+                os.environ.setdefault(_k.strip(), _v.strip())
+
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
 
 # ---------------------------------------------------------------------------
@@ -55,23 +65,13 @@ def keyboard_start() -> InlineKeyboardMarkup:
     ]])
 
 
-def keyboard_support() -> InlineKeyboardMarkup:
-    """Кнопка «Напишите свой номер билетика сюда».
 
-    TODO: после реализации поддержки заменить callback_data="support"
-    на url-кнопку с переадресацией, например:
-        InlineKeyboardButton("📩 Написать номер билетика", url="https://t.me/username_support")
-    """
+def keyboard_final() -> InlineKeyboardMarkup:
+    """Финальная клавиатура: кнопка «Напишите свой номер билетика сюда» остаётся
+    на сообщении с билетиком (переадресация на поддержку — позже)."""
     return InlineKeyboardMarkup([[
         InlineKeyboardButton("📩 Напишите свой номер билетика сюда", callback_data="support"),
     ]])
-
-
-def keyboard_again() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup([
-        [InlineKeyboardButton("🔄 Ещё разок!", callback_data="lottery")],
-        [InlineKeyboardButton("🎁 Новое поздравление", callback_data="wish")],
-    ])
 
 
 # ---------------------------------------------------------------------------
@@ -155,20 +155,14 @@ async def on_lottery(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await msg.edit_text(snow_decor(f"{frame}   ...номер крутится..."))
         await asyncio.sleep(0.25 + i * 0.03)
 
-    # Финальный билетик
+    # Финальный билетик — ОДНО сообщение, которое ОСТАЁТСЯ В ЧАТЕ:
+    # номер + текст про Новогоднюю Распродажу + кнопка «Напишите свой номер сюда».
     emoji = W.TICKET_EMOJIS[final_number]
-    result = W.RESULT_TEMPLATE.format(
-        number=final_number,
-        emoji=emoji,
-        congrats=W.CONGRATS_BY_NUMBER[final_number],
-    )
-    await msg.edit_text(snow_decor(result))
-    await asyncio.sleep(1.2)
-
-    # Текст про «напишите номер» + кнопка (будущая переадресация на поддержку)
-    await msg.edit_text(
-        snow_decor("🎉 Ура! Номер выпал!\n\n" + W.AFTER_RESULT_TEXT),
-        reply_markup=keyboard_support(),
+    result = W.RESULT_TEMPLATE.format(number=final_number, emoji=emoji)
+    await msg.edit_text(snow_decor("🎫✨ БИЛЕТИК ВЫЛЕТЕЛ! ✨🎫"))
+    await query.message.reply_text(
+        snow_decor(result),
+        reply_markup=keyboard_final(),
     )
 
 
@@ -176,17 +170,10 @@ async def on_support(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Заглушка кнопки «Напишите свой номер билетика сюда».
 
     Сюда позже будет вставлена переадресация на поддержку (url-кнопка или deep-link).
+    Ничего не отправляем в чат, чтобы не дублировать билетик, — только подсказка.
     """
     query = update.callback_query
-    await query.answer("💬 Переадресация на поддержку появится здесь после реализации!")
-    await query.message.reply_text(
-        snow_decor(
-            "🛠 Эта кнопка зарезервирована под переадресацию на поддержку.\n"
-            "После реализации сюда придёт ваш номер билетика. 🎫\n\n"
-            "А пока — можешь крутить лотерею ещё раз! 😉"
-        ),
-        reply_markup=keyboard_again(),
-    )
+    await query.answer("💬 Здесь появится переадресация на поддержку после реализации!")
 
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
@@ -200,7 +187,15 @@ def main():
             '   export BOT_TOKEN="123456:ABC-DEF..." && python bot/main.py'
         )
 
-    app = Application.builder().token(BOT_TOKEN).build()
+    app = (
+        Application.builder()
+        .token(BOT_TOKEN)
+        .read_timeout(30)
+        .write_timeout(30)
+        .get_updates_read_timeout(90)
+        .connection_pool_size(8)
+        .build()
+    )
 
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CallbackQueryHandler(on_wish, pattern=r"^wish$"))
